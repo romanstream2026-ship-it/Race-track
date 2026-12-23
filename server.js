@@ -25,14 +25,18 @@ const MIME_TYPES = {
 };
 
 function getLanAddresses() {
-  const nets = os.networkInterfaces();
   const list = [];
-  for (const name of Object.keys(nets)) {
-    for (const info of nets[name] || []) {
-      if (info.family === 'IPv4' && !info.internal) {
-        list.push(info.address);
+  try {
+    const nets = os.networkInterfaces();
+    for (const name of Object.keys(nets)) {
+      for (const info of nets[name] || []) {
+        if (info.family === 'IPv4' && !info.internal) {
+          list.push(info.address);
+        }
       }
     }
+  } catch (_) {
+    // Android 10+ / Termux may restrict reading network interfaces; server still works.
   }
   return list;
 }
