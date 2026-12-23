@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>APEX RACE — Гоночная трасса, тюнинг и Wi-Fi мультиплеер</title>
+  <meta name="description" content="Аркадная гоночная игра с улучшениями машины, обучением, 10 гонщиками с ботами и локальным Wi-Fi мультиплеером." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111827'/%3E%3Cpath d='M6 6h10v10H6zM16 16h10v10H16z' fill='%23f8fafc'/%3E%3Cpath d='M16 6h10v10H16zM6 16h10v10H6z' fill='%23e12d39'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Fullscreen live track & race canvas -->
+    <canvas id="game-canvas" aria-label="Гоночная трасса"></canvas>
+
+    <!-- ============ HUB OVERLAY (Home Screen) ============ -->
+    <div id="hub-ui" class="overlay-layer">
+      <header class="top-bar">
+        <div class="brand-group">
+          <div class="brand-badge">
+            <span class="check-icon" aria-hidden="true"></span>
+            <span class="brand-title">APEX RACE</span>
+          </div>
+          <nav class="track-tabs" aria-label="Выбор трассы" id="track-tabs"></nav>
+        </div>
+
+        <div class="stats-group">
+          <div class="stat-pill coins-pill" title="Монеты для улучшений">
+            <span class="pill-ico">🪙</span>
+            <span id="hub-coins" class="tabular">500</span>
+          </div>
+          <div class="stat-pill wins-pill" title="Победы">
+            <span class="pill-ico">🏆</span>
+            <span id="hub-wins" class="tabular">0</span>
+          </div>
+          <button id="btn-tutorial" class="icon-btn" title="Обучение">
+            <span>?</span>
+          </button>
+          <button id="btn-sound" class="icon-btn" title="Звук">
+            <span id="sound-icon">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Subtle floating hint pointing to clicking the track -->
+      <button id="track-tap-hint" class="track-tap-hint" type="button">
+        <span class="pulse-ring"></span>
+        <span class="hint-text">Нажми на трассу, чтобы начать гонку</span>
+      </button>
+
+      <!-- Bottom Quick-Upgrade & Mode Dock -->
+      <footer class="bottom-dock">
+        <div class="dock-scroll">
+          <button class="dock-btn" data-open-garage="upgrades" data-focus-upgrade="engine" id="dock-engine" type="button">
+            <span class="dock-ico">⚙️</span>
+            <span class="dock-meta">
+              <span class="dock-label">Двигатель</span>
+              <span class="dock-sub" id="dock-engine-lvl">Ур. 1/5</span>
+            </span>
+          </button>
+          <button class="dock-btn" data-open-garage="upgrades" data-focus-upgrade="turbo" id="dock-turbo" type="button">
+            <span class="dock-ico">🔥</span>
+            <span class="dock-meta">
+              <span class="dock-label">Турбо</span>
+              <span class="dock-sub" id="dock-turbo-lvl">Ур. 1/5</span>
+            </span>
+          </button>
+          <button class="dock-btn" data-open-garage="upgrades" data-focus-upgrade="tires" id="dock-tires" type="button">
+            <span class="dock-ico">🛞</span>
+            <span class="dock-meta">
+              <span class="dock-label">Шины</span>
+              <span class="dock-sub" id="dock-tires-lvl">Ур. 1/5</span>
+            </span>
+          </button>
+          <button class="dock-btn" data-open-garage="upgrades" data-focus-upgrade="nitro" id="dock-nitro" type="button">
+            <span class="dock-ico">⚡</span>
+            <span class="dock-meta">
+              <span class="dock-label">Нитро</span>
+              <span class="dock-sub" id="dock-nitro-lvl">Ур. 1/5</span>
+            </span>
+          </button>
+          <button class="dock-btn dock-btn-style" data-open-garage="style" id="dock-style" type="button">
+            <span class="dock-ico" id="dock-color-swatch">🎨</span>
+            <span class="dock-meta">
+              <span class="dock-label">Цвет и тюнинг</span>
+              <span class="dock-sub">Гараж</span>
+            </span>
+          </button>
+          <button class="dock-btn dock-btn-wifi" id="dock-wifi" type="button">
+            <span class="dock-ico">📶</span>
+            <span class="dock-meta">
+              <span class="dock-label">Wi-Fi игра</span>
+              <span class="dock-sub" id="dock-wifi-sub">Мультиплеер</span>
+            </span>
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ============ IN-RACE HUD ============ -->
+    <div id="race-ui" class="overlay-layer hidden">
+      <div class="race-top-left">
+        <div class="hud-card hud-pos">
+          <span class="hud-label">МЕСТО</span>
+          <span class="hud-big tabular"><span id="hud-pos-val">1</span><span class="hud-dim">/10</span></span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">КРУГ</span>
+          <span class="hud-big tabular"><span id="hud-lap-val">1</span><span class="hud-dim">/<span id="hud-lap-total">3</span></span></span>
+        </div>
+        <div class="hud-card hud-time-card">
+          <span class="hud-label">ВРЕМЯ</span>
+          <span class="hud-mid tabular" id="hud-time-val">0:00.00</span>
+        </div>
+      </div>
+
+      <div class="race-top-right">
+        <button id="btn-race-sound" class="icon-btn race-icon-btn" title="Звук" type="button">
+          <span id="race-sound-icon">🔊</span>
+        </button>
+        <button id="btn-pause" class="icon-btn race-icon-btn" title="Пауза" type="button">⏸</button>
+      </div>
+
+      <!-- Countdown Banner -->
+      <div id="countdown-banner" class="countdown-banner hidden">3</div>
+
+      <!-- Wrong way / Lap toast -->
+      <div id="wrong-way" class="wrong-way hidden">↺ НЕ В ТУ СТОРОНУ!</div>
+      <div id="lap-toast" class="lap-toast hidden">КРУГ 2/3</div>
+
+      <!-- Speed & Nitro gauge (bottom center) -->
+      <div class="race-gauge">
+        <div class="speed-box">
+          <span id="hud-speed-val" class="tabular">0</span>
+          <span class="speed-unit">км/ч</span>
+        </div>
+        <div class="nitro-bar-wrap" title="Заряд нитро">
+          <div class="nitro-bar-fill" id="hud-nitro-fill"></div>
+          <span class="nitro-bar-label">НИТРО</span>
+        </div>
+      </div>
+
+      <!-- Explicit On-Screen Controls (appear when race starts) -->
+      <div class="race-controls" id="race-controls">
+        <div class="ctrl-cluster ctrl-left">
+          <button id="ctrl-left" class="ctrl-btn ctrl-steer" type="button" aria-label="Влево">
+            <span class="ctrl-arrow">◀</span>
+            <span class="ctrl-text">Влево</span>
+          </button>
+          <button id="ctrl-right" class="ctrl-btn ctrl-steer" type="button" aria-label="Вправо">
+            <span class="ctrl-arrow">▶</span>
+            <span class="ctrl-text">Вправо</span>
+          </button>
+        </div>
+        <div class="ctrl-cluster ctrl-right">
+          <button id="ctrl-nitro" class="ctrl-btn ctrl-nitro" type="button" aria-label="Нитро">
+            <span class="ctrl-arrow">⚡</span>
+            <span class="ctrl-text">Нитро</span>
+          </button>
+          <button id="ctrl-down" class="ctrl-btn ctrl-brake" type="button" aria-label="Назад">
+            <span class="ctrl-arrow">▼</span>
+            <span class="ctrl-text">Назад</span>
+          </button>
+          <button id="ctrl-up" class="ctrl-btn ctrl-gas" type="button" aria-label="Вперёд">
+            <span class="ctrl-arrow">▲</span>
+            <span class="ctrl-text">Вперёд</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ "НАЧАТЬ ИГРУ?" MODAL (clicking the track) ============ -->
+    <div id="modal-start" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="start-title">
+      <div class="modal-card start-card">
+        <button class="modal-close" data-close-modal="modal-start" type="button" aria-label="Закрыть">✕</button>
+        <div class="start-head">
+          <div>
+            <p class="eyebrow" id="start-track-subtitle">Классический Гран-При</p>
+            <h2 id="start-title">Начать игру?</h2>
+          </div>
+          <canvas id="start-car-preview" width="160" height="96"></canvas>
+        </div>
+
+        <div class="start-row">
+          <span class="field-label">Трасса</span>
+          <div class="seg-group" id="start-track-seg"></div>
+        </div>
+
+        <div class="start-row">
+          <span class="field-label">Режим</span>
+          <div class="seg-group">
+            <button type="button" class="seg-btn active" id="mode-bots" data-mode="bots">🤖 С ботами (10 игроков)</button>
+            <button type="button" class="seg-btn" id="mode-wifi" data-mode="wifi">📶 По Wi-Fi</button>
+          </div>
+        </div>
+
+        <div class="start-row">
+          <span class="field-label">Количество кругов</span>
+          <div class="seg-group" id="start-laps-seg">
+            <button type="button" class="seg-btn" data-laps="1">1 круг</button>
+            <button type="button" class="seg-btn active" data-laps="3">3 круга</button>
+            <button type="button" class="seg-btn" data-laps="5">5 кругов</button>
+          </div>
+        </div>
+
+        <div class="start-summary">
+          <span>Твоя машина: <strong id="start-car-name">Гоночный красный</strong></span>
+          <span>Мощность: <strong id="start-car-power" class="tabular">20%</strong></span>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-start">Отмена</button>
+          <button type="button" class="btn btn-primary btn-lg" id="btn-confirm-start">Начать гонку!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ GARAGE / UPGRADES DRAWER ============ -->
+    <div id="modal-garage" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="garage-title">
+      <div class="modal-card garage-card">
+        <div class="garage-header">
+          <div>
+            <h2 id="garage-title">Гараж и улучшения</h2>
+            <p class="eyebrow">Изменения сразу видны на трассе</p>
+          </div>
+          <div class="garage-header-right">
+            <div class="stat-pill coins-pill">
+              <span class="pill-ico">🪙</span>
+              <span id="garage-coins" class="tabular">500</span>
+            </div>
+            <button class="modal-close inline-close" data-close-modal="modal-garage" type="button" aria-label="Закрыть">✕</button>
+          </div>
+        </div>
+
+        <div class="garage-body">
+          <div class="garage-preview-pane">
+            <canvas id="garage-car-canvas" width="320" height="190"></canvas>
+            <div class="driver-name-row">
+              <label for="input-player-name">Имя пилота</label>
+              <input id="input-player-name" type="text" maxlength="16" placeholder="Гонщик" />
+            </div>
+            <div class="car-stats-grid" id="garage-stats-bars"></div>
+          </div>
+
+          <div class="garage-controls-pane">
+            <div class="garage-tabs">
+              <button type="button" class="gtab active" data-gtab="upgrades">⚙️ Характеристики</button>
+              <button type="button" class="gtab" data-gtab="style">🎨 Цвет и тюнинг</button>
+            </div>
+            <div id="garage-tab-upgrades" class="gtab-panel"></div>
+            <div id="garage-tab-style" class="gtab-panel hidden"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ WI-FI MULTIPLAYER MODAL ============ -->
+    <div id="modal-wifi" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wifi-title">
+      <div class="modal-card wifi-card">
+        <button class="modal-close" data-close-modal="modal-wifi" type="button" aria-label="Закрыть">✕</button>
+        <div class="wifi-header">
+          <div>
+            <h2 id="wifi-title">Wi-Fi Мультиплеер</h2>
+            <p class="eyebrow" id="wifi-status-text">Подключение...</p>
+          </div>
+          <span class="conn-badge" id="wifi-conn-badge">Поиск сети</span>
+        </div>
+
+        <div id="wifi-lan-box" class="lan-box hidden">
+          <div class="lan-box-title">Адрес для друзей в той же Wi-Fi сети:</div>
+          <div id="wifi-lan-urls" class="lan-urls"></div>
+        </div>
+
+        <!-- Lobby Browser View -->
+        <div id="wifi-browser-view">
+          <div class="wifi-actions-row">
+            <button type="button" class="btn btn-primary" id="btn-create-room">+ Создать комнату</button>
+            <div class="join-code-wrap">
+              <input id="input-room-code" type="text" maxlength="6" placeholder="КОД" aria-label="Код комнаты" />
+              <button type="button" class="btn btn-secondary" id="btn-join-room">Войти</button>
+            </div>
+          </div>
+          <div class="rooms-list-head">
+            <span>Открытые комнаты (до 10 игроков)</span>
+            <button type="button" class="link-btn" id="btn-refresh-rooms">Обновить</button>
+          </div>
+          <div id="wifi-rooms-list" class="rooms-list">
+            <div class="empty-state">Пока нет комнат. Создайте свою или играйте с ботами!</div>
+          </div>
+          <p class="wifi-tip">Свободные места до 10 машин автоматически заполняются умными ботами.</p>
+        </div>
+
+        <!-- Inside Room View -->
+        <div id="wifi-room-view" class="hidden">
+          <div class="room-code-banner">
+            <div>
+              <span class="eyebrow">Код комнаты</span>
+              <div class="room-code-big tabular" id="room-code-display">----</div>
+            </div>
+            <div class="room-meta">
+              <span id="room-track-label">Солнечный круг</span>
+              <span id="room-count-label">1 / 10 игроков</span>
+            </div>
+          </div>
+          <div id="room-players-list" class="room-players-list"></div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" id="btn-leave-room">Выйти</button>
+            <button type="button" class="btn btn-primary btn-lg" id="btn-wifi-start">Начать гонку!</button>
+          </div>
+        </div>
+
+        <div id="wifi-error" class="wifi-error hidden"></div>
+      </div>
+    </div>
+
+    <!-- ============ TUTORIAL OVERLAY (First Launch) ============ -->
+    <div id="modal-tutorial" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+      <div class="modal-card tutorial-card">
+        <div class="tut-progress" id="tut-dots"></div>
+        <div class="tut-visual" id="tut-visual">🏁</div>
+        <h2 id="tut-title">Добро пожаловать в APEX RACE!</h2>
+        <p id="tut-desc" class="tut-desc">
+          Здесь ты можешь улучшать свою гоночную машину, настраивать внешний вид и соревноваться с 9 ботами или друзьями по Wi-Fi.
+        </p>
+        <div class="tut-actions">
+          <button type="button" class="btn btn-ghost" id="btn-tut-skip">Пропустить</button>
+          <div class="tut-nav">
+            <button type="button" class="btn btn-secondary" id="btn-tut-prev">Назад</button>
+            <button type="button" class="btn btn-primary" id="btn-tut-next">Далее</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PAUSE MODAL ============ -->
+    <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-card small-card">
+        <h2 id="pause-title">Пауза</h2>
+        <p class="eyebrow">Гонка приостановлена</p>
+        <div class="pause-stack">
+          <button type="button" class="btn btn-primary btn-lg" id="btn-resume">Продолжить</button>
+          <button type="button" class="btn btn-secondary" id="btn-restart-race">Начать заново</button>
+          <button type="button" class="btn btn-ghost" id="btn-exit-hub">Вернуться на трассу</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ RESULTS / PODIUM MODAL ============ -->
+    <div id="modal-results" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="results-title">
+      <div class="modal-card results-card">
+        <div class="results-head">
+          <div class="results-trophy" id="results-trophy">🏆</div>
+          <div>
+            <p class="eyebrow" id="results-track-label">Солнечный круг</p>
+            <h2 id="results-title">1 место!</h2>
+          </div>
+          <div class="reward-pill">
+            <span>+</span><span id="results-coins-earned" class="tabular">520</span><span> 🪙</span>
+          </div>
+        </div>
+        <div class="results-meta">
+          <span>Время: <strong id="results-time" class="tabular">0:00.00</strong></span>
+          <span>Лучший круг: <strong id="results-best-lap" class="tabular">0:00.00</strong></span>
+        </div>
+        <div id="results-table" class="results-table"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="btn-res-hub">На трассу</button>
+          <button type="button" class="btn btn-secondary" id="btn-res-garage">Улучшить машину</button>
+          <button type="button" class="btn btn-primary btn-lg" id="btn-res-again">Ещё раз!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/tracks.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "race-track-apex",
+  "version": "1.0.0",
+  "description": "Гоночная игра с улучшениями машины, обучением, 10 гонщиками и Wi-Fi мультиплеером",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
